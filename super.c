@@ -1973,13 +1973,13 @@ static struct dentry *apfs_mount(struct file_system_type *fs_type, int flags,
 	struct apfs_blkdev_info *bd_info = NULL, *tier2_info = NULL;
 	int error = 0;
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 0, 0)
-	blk_mode_t mode = sb_open_mode(fc->sb_flags);
+	blk_mode_t mode = sb_open_mode(fc->sb_flags | SB_RDONLY);
 	void *data = fc->fs_private;
 	const char *dev_name = fc->source;
 
 	sbi = fc->s_fs_info;
 #elif LINUX_VERSION_CODE >= KERNEL_VERSION(6, 5, 0) || RHEL_VERSION_GE(9, 4)
-	blk_mode_t mode = sb_open_mode(flags);
+	blk_mode_t mode = sb_open_mode(flags | SB_RDONLY);
 #else
 	fmode_t mode = FMODE_READ | FMODE_EXCL;
 #endif
@@ -1997,14 +1997,9 @@ static struct dentry *apfs_mount(struct file_system_type *fs_type, int flags,
 
 	/* Guard profile: never acquire a writable mount, even with RW_ALWAYS. */
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 0, 0)
-		fc->sb_flags |= SB_RDONLY;
+	fc->sb_flags |= SB_RDONLY;
 #else
-		flags |= SB_RDONLY;
-#endif
-
-#if LINUX_VERSION_CODE < KERNEL_VERSION(6, 5, 0) && !RHEL_VERSION_GE(9, 4)
-	if (!(flags & SB_RDONLY))
-		mode |= FMODE_WRITE;
+	flags |= SB_RDONLY;
 #endif
 
 	error = apfs_attach_nxi(sbi, dev_name, mode);
