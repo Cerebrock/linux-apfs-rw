@@ -1273,11 +1273,7 @@ static void apfs_set_default_opts(struct apfs_sb_info *sbi)
 	sbi->s_vol_nr = 0;
 	sbi->s_snap_name = NULL;
 	sbi->s_tier2_path = NULL;
-	sbi->s_mount_opt = 0;
-#ifdef CONFIG_APFS_RW_ALWAYS
-	/* Still risky, but some packagers want writable mounts by default */
-	sbi->s_mount_opt |= APFS_READWRITE;
-#endif
+	sbi->s_mount_opt = APFS_CHECK_NODES;
 	sbi->s_uid = INVALID_UID;
 	sbi->s_gid = INVALID_GID;
 }
@@ -1309,12 +1305,7 @@ static int parse_options(struct apfs_sb_info *sbi, char *options)
 		token = match_token(p, tokens, args);
 		switch (token) {
 		case Opt_readwrite:
-			/*
-			 * Write support is not safe yet, so keep it disabled
-			 * unless the user requests it explicitly.
-			 */
-			sbi->s_mount_opt |= APFS_READWRITE;
-			break;
+			return -EROFS;
 		case Opt_cknodes:
 			/*
 			 * Right now, node checksums are too costly to enable
@@ -1383,12 +1374,7 @@ static int apfs_parse_param(struct fs_context *fc, struct fs_parameter *param)
 
 	switch (opt) {
 	case Opt_readwrite:
-		/*
-		 * Write support is not safe yet, so keep it disabled
-		 * unless the user requests it explicitly.
-		 */
-		sbi->s_mount_opt |= APFS_READWRITE;
-		break;
+		return -EROFS;
 	case Opt_cknodes:
 		/*
 		 * Right now, node checksums are too costly to enable
@@ -2009,8 +1995,7 @@ static struct dentry *apfs_mount(struct file_system_type *fs_type, int flags,
 		goto out_free_sbi;
 #endif
 
-	/* Make sure that snapshots are mounted read-only */
-	if (sbi->s_snap_name)
+	/* Guard profile: never acquire a writable mount, even with RW_ALWAYS. */
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 0, 0)
 		fc->sb_flags |= SB_RDONLY;
 #else

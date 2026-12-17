@@ -1,3 +1,12 @@
+Guard fork: read-only, research only
+===================================
+
+Based on linux-apfs/linux-apfs-rw ddaa3d88d19bb5b15c5ba4e5f1d865109db7d8f6.
+Both mount parsers reject readwrite. Mounts force SB_RDONLY before device
+attachment, even with CONFIG_APFS_RW_ALWAYS. The write code is still present.
+This is not a certified write blocker. Use only on disposable test images.
+The upstream description below refers to the original project.
+
 ===========================
 Apple File System for Linux
 ===========================
@@ -86,11 +95,9 @@ tier2=path     Path to the tier 2 device. For fusion drives only.
 
 uid=n, gid=n   Override on-disk inode ownership data with given uid/gid.
 
-cknodes	       Verify the checksum on all metadata nodes. Right now this has a
-	       severe performance cost, so it's not recommended.
+cknodes	       Verify metadata node checksums (always enabled in this fork).
 
-readwrite      Enable the experimental write support. This may corrupt your
-	       container, especially if your kernel doesn't use 4 KiB pages.
+readwrite      Rejected with EROFS in this fork.
 ============   =================================================================
 
 So for instance, if you want to mount volume number 2, and you want the metadata

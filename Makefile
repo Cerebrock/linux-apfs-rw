@@ -13,9 +13,7 @@ apfs-y := btree.o compress.o dir.o extents.o file.o inode.o key.o libzbitmap.o \
 	  lzfse/lzvn_decode_base.o message.o namei.o node.o object.o snapshot.o \
 	  spaceman.o super.o symlink.o transaction.o unicode.o xattr.o xfield.o
 
-# If you want mounts to be writable by default, run the build as:
-#   make APFS_CONFIG=-DCONFIG_APFS_RW_ALWAYS
-# This is risky and not generally recommended.
+# The guard fork ignores CONFIG_APFS_RW_ALWAYS.
 ccflags-y += $(APFS_CONFIG)
 
 default:
